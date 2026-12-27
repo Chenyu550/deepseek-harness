@@ -41,9 +41,23 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Build x64 CUA helper
+        run: pnpm --dir packages/computer-use/cua-macos run build:native --arch x86_64 --variant release
+
       - name: Build x64 DMG
+        id: build_dmg
         run: |
           pnpm run package:desktop:mac:x64:unsigned
+
+      - name: Verify packaged x64 CUA helper
+        if: ${{ !cancelled() && steps.build_dmg.outcome != 'skipped' }}
+        run: |
+          helper_dir="apps/desktop/.desktop-build/targets/mac-x64/unsigned-artifacts/mac/DeepSeek Harness.app/Contents/Resources/app.asar.unpacked/dsh/node_modules/@deepseek-ai/dsh-cua-macos/native/bin/darwin-x64"
+          bundle=$(node -p "require('./$helper_dir/current.json').bundle")
+          app="$helper_dir/$bundle/DSH Computer Use.app"
+          lipo "$app/Contents/MacOS/dsh-cua-native" -verify_arch x86_64
+          lipo "$app/Contents/Helpers/dsh-app-cast-helper" -verify_arch x86_64
+          codesign --verify --strict --deep "$app"
 
       - name: Upload DMG
         if: ${{ !cancelled() }}
