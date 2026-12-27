@@ -42,7 +42,12 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build x64 CUA helper
-        run: pnpm --dir packages/computer-use/cua-macos run build:native --arch x86_64 --variant release
+        env:
+          DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+        run: |
+          xcodebuild -version
+          xcrun swift --version
+          pnpm --dir packages/computer-use/cua-macos run build:native --arch x86_64 --variant release
 
       - name: Build x64 DMG
         id: build_dmg
