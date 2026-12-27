@@ -9,55 +9,13 @@ permissions:
   contents: read
 
 jobs:
-  cua:
-    runs-on: macos-26-intel
-    timeout-minutes: 45
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "24"
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 11.28.5
-          run_install: false
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Build x64 CUA helper
-        env:
-          DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
-        run: |
-          xcodebuild -version
-          xcrun swift --version
-          pnpm --dir packages/computer-use/cua-macos run build:native --arch x86_64 --variant release
-          helper_dir="packages/computer-use/cua-macos/native/bin/darwin-x64"
-          bundle=$(node -p "require('./$helper_dir/current.json').bundle")
-          app="$helper_dir/$bundle/DSH Computer Use.app"
-          lipo "$app/Contents/MacOS/dsh-cua-native" -verify_arch x86_64
-          lipo "$app/Contents/Helpers/dsh-app-cast-helper" -verify_arch x86_64
-          tar -czf "$RUNNER_TEMP/cua-helper-x64.tar.gz" -C packages/computer-use/cua-macos/native/bin darwin-x64
-
-      - name: Upload x64 CUA helper
-        uses: actions/upload-artifact@v4
-        with:
-          name: cua-helper-x64
-          path: ${{ runner.temp }}/cua-helper-x64.tar.gz
-          if-no-files-found: error
-
   build:
-    needs: cua
-    runs-on: macos-15-intel
+    runs-on: macos-26-intel
     timeout-minutes: 180
 
     env:
       DSH_GATE_CONCURRENCY: "2"
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
 
     steps:
       - name: Checkout
@@ -84,16 +42,16 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Download x64 CUA helper
-        uses: actions/download-artifact@v4
-        with:
-          name: cua-helper-x64
-          path: ${{ runner.temp }}/cua-helper-x64
-
-      - name: Stage x64 CUA helper
+      - name: Build x64 CUA helper
         run: |
-          mkdir -p packages/computer-use/cua-macos/native/bin
-          tar -xzf "$RUNNER_TEMP/cua-helper-x64/cua-helper-x64.tar.gz" -C packages/computer-use/cua-macos/native/bin
+          xcodebuild -version
+          xcrun swift --version
+          pnpm --dir packages/computer-use/cua-macos run build:native --arch x86_64 --variant release
+          helper_dir="packages/computer-use/cua-macos/native/bin/darwin-x64"
+          bundle=$(node -p "require('./$helper_dir/current.json').bundle")
+          app="$helper_dir/$bundle/DSH Computer Use.app"
+          lipo "$app/Contents/MacOS/dsh-cua-native" -verify_arch x86_64
+          lipo "$app/Contents/Helpers/dsh-app-cast-helper" -verify_arch x86_64
 
       - name: Build x64 DMG
         id: build_dmg
