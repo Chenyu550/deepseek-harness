@@ -87,11 +87,14 @@ describe('desktop build paths', () => {
     })
   })
 
-  it('locates the extracted and assembled Linux executables and resources', () => {
-    const paths = desktopTargetBuildPaths('linux-x64')
+  it.each([
+    ['linux-x64', 'linux-unpacked'],
+    ['linux-arm64', 'linux-arm64-unpacked'],
+  ] as const)('locates the extracted and assembled %s executables and resources', (target, directory) => {
+    const paths = desktopTargetBuildPaths(target)
     expect(preparedElectronExecutable(paths.electron, 'linux')).toBe(join(paths.electron, 'electron'))
-    const unpacked = join(paths.unsignedArtifacts, 'linux-unpacked')
-    expect(unpackedDesktopPaths(paths.unsignedArtifacts, 'linux-x64')).toEqual({
+    const unpacked = join(paths.unsignedArtifacts, directory)
+    expect(unpackedDesktopPaths(paths.unsignedArtifacts, target)).toEqual({
       executable: join(unpacked, 'deepseek-harness'), resources: join(unpacked, 'resources'),
     })
   })
@@ -101,7 +104,7 @@ describe('desktop build paths', () => {
     expect(desktopTargetPlatform('mac-x64')).toEqual({ platform: 'darwin', arch: 'x64' })
     expect(desktopTargetPlatform('win-x64')).toEqual({ platform: 'win32', arch: 'x64' })
     expect(desktopTargetPlatform('win-arm64')).toEqual({ platform: 'win32', arch: 'arm64' })
-    expect(() => desktopTargetPlatform('linux-arm64' as 'mac-x64')).toThrow(/unsupported target/u)
+    expect(desktopTargetPlatform('linux-arm64')).toEqual({ platform: 'linux', arch: 'arm64' })
   })
 
   it('resolves environment overrides and rejects unsupported targets', () => {
@@ -112,6 +115,7 @@ describe('desktop build paths', () => {
     expect(resolveDesktopBuildTarget({}, 'win32', 'x64')).toBe('win-x64')
     expect(resolveDesktopBuildTarget({}, 'linux', 'x64')).toBe('linux-x64')
     expect(desktopTargetPlatform('linux-x64')).toEqual({ platform: 'linux', arch: 'x64' })
-    expect(() => desktopTargetBuildPaths('linux-arm64' as 'mac-x64')).toThrow(/unsupported target/u)
+    expect(resolveDesktopBuildTarget({}, 'linux', 'arm64')).toBe('linux-arm64')
+    expect(() => desktopTargetBuildPaths('linux-ia32' as 'mac-x64')).toThrow(/unsupported target/u)
   })
 })

@@ -36,6 +36,14 @@ describe('desktop package target', () => {
     expect(desktopElectronBuilderArguments(invocation.target, true)).toContain('--dir')
   })
 
+  it('builds local ARM64 AppImages only on matching Linux hosts', () => {
+    const invocation = parseDesktopPackageInvocation(['--unsigned'], 'linux', 'arm64')
+    expect(invocation.target.name).toBe('linux-arm64')
+    expect(desktopElectronBuilderArguments(invocation.target, false)).toEqual(expect.arrayContaining(['--linux', '--arm64']))
+    expect(() => resolveDesktopPackageTarget('linux-arm64', 'linux', 'x64')).toThrow(/Linux arm64/u)
+    expect(() => parseDesktopPackageInvocation(['linux-arm64'], 'linux', 'arm64')).toThrow(/--unsigned/u)
+  })
+
   it('allows an Apple Silicon host to build the Intel target through Rosetta', () => {
     expect(resolveDesktopPackageTarget('mac-x64', 'darwin', 'arm64').arch).toBe('x64')
   })

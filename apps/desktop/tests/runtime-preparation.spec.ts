@@ -10,7 +10,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 const state = vi.hoisted(() => ({
   root: '',
-  target: 'mac-arm64' as 'mac-arm64' | 'mac-x64' | 'win-x64' | 'win-arm64' | 'linux-x64',
+  target: 'mac-arm64' as 'mac-arm64' | 'mac-x64' | 'win-x64' | 'win-arm64' | 'linux-x64' | 'linux-arm64',
   pnpm: '11.7.0' as string | undefined,
   failure: undefined as 'electron' | 'primary' | 'cli' | undefined,
   preparePrimary: vi.fn(),
@@ -83,7 +83,7 @@ afterEach(async () => {
   await rm(state.root, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 })
 })
 
-it.each(['mac-arm64', 'mac-x64', 'win-x64', 'win-arm64', 'linux-x64'] as const)('prepares %s with one pnpm distribution and its CLI resources', async (target) => {
+it.each(['mac-arm64', 'mac-x64', 'win-x64', 'win-arm64', 'linux-x64', 'linux-arm64'] as const)('prepares %s with one pnpm distribution and its CLI resources', async (target) => {
   state.target = target
   const { platform, arch } = desktopTargetPlatform(target)
   const windows = platform === 'win32'
@@ -101,7 +101,7 @@ it.each(['mac-arm64', 'mac-x64', 'win-x64', 'win-arm64', 'linux-x64'] as const)(
     schemaVersion: 1, node: '24.18.1', pnpm: '11.7.0',
   })
   const electron = join(state.root, 'electron')
-  if (target === 'win-arm64') expect(state.patchElectron).not.toHaveBeenCalled()
+  if (target === 'win-arm64' || target === 'linux-arm64') expect(state.patchElectron).not.toHaveBeenCalled()
   else {
     expect(state.patchElectron).toHaveBeenCalledWith(electron, platform, arch)
     expect(state.patchElectron).toHaveBeenCalledBefore(state.execFile)
