@@ -1,7 +1,10 @@
 import type { DesktopAutoUpdateTarget } from '@deepseek-ai/dsh-desktop-publisher/desktop-auto-update-environment.mjs'
 
 /** Targets supported by the local packaging pipeline. */
-export type DesktopBuildTarget = DesktopAutoUpdateTarget | 'linux-x64' | 'linux-arm64'
+export type DesktopBuildTarget = DesktopAutoUpdateTarget | 'linux-arm64'
+
+/** Require a build target with a configured release channel. */
+export function desktopReleaseTarget(target: DesktopBuildTarget): DesktopAutoUpdateTarget
 
 /** Mutable target directories plus shared download and package caches. */
 export interface DesktopTargetBuildPaths {

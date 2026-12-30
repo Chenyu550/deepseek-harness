@@ -33,6 +33,16 @@ export function resolveDesktopBuildTarget(
   return /** @type {'mac-arm64' | 'mac-x64' | 'win-x64' | 'win-arm64' | 'linux-x64' | 'linux-arm64'} */ (target)
 }
 
+/**
+ * Restrict publication and retention to targets with an update channel.
+ * @param {import('./desktop-build-paths.mjs').DesktopBuildTarget} target Local build target.
+ * @returns {Exclude<import('./desktop-build-paths.mjs').DesktopBuildTarget, 'linux-arm64'>} Release target.
+ */
+export function desktopReleaseTarget(target) {
+  if (target === 'linux-arm64') throw new Error('desktop package: linux-arm64 supports local builds only')
+  return target
+}
+
 function assertSupportedTarget(target) {
   if (!Object.hasOwn(TARGETS, target)) {
     throw new Error(`desktop build paths: unsupported target ${String(target)}`)
