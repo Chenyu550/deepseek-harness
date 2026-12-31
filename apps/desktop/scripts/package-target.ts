@@ -360,7 +360,7 @@ async function main(): Promise<void> {
   if (invocation.skipNotarization) {
     process.stdout.write('desktop package: skipping notarization and stapling; internal debugging only, not qualified for distribution or update publishing\n')
   }
-  const environment = (target.platform !== 'win32' && invocation.unsigned)
+  const environment = invocation.unsigned && (target.platform !== 'win32' || process.env.DSH_DESKTOP_LOCAL_UNSIGNED === '1')
     ? localUnsignedPackageEnvironment()
     : loadDesktopPackageEnvironment(target.platform, process.env, APP_ROOT, {
       unsigned: invocation.unsigned, prepareOnly: invocation.prepareOnly,

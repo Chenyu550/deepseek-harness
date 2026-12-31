@@ -1,0 +1,65 @@
+name: Build Windows ARM64 installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 150
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      DSH_GATE_CONCURRENCY: "2"
+      OUTPUT_DIR: apps/desktop/.desktop-build/targets/win-arm64/unsigned-artifacts
+    steps:
+      - name: Enable long Git paths
+        run: git config --global core.longpaths true
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.28.5
+          run_install: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Windows ARM64 installer
+        id: package
+        env:
+          DSH_DESKTOP_LOCAL_UNSIGNED: "1"
+        run: pnpm run package:desktop:win:arm64:unsigned
+
+      - name: Verify packaged ARM64 executable
+        if: ${{ !cancelled() && steps.package.outcome != 'skipped' }}
+        run: |
+          $exe = Join-Path $env:OUTPUT_DIR 'win-arm64-unpacked/DeepSeek Harness.exe'
+          if (!(Test-Path -LiteralPath $exe)) { throw "Missing $exe" }
+          node --input-type=module -e '
+            import { readFileSync } from "node:fs"
+            import { matchingArchitecture } from "./apps/desktop/scripts/native-package-builds.mjs"
+            const bytes = readFileSync(process.argv[1])
+            if (!matchingArchitecture(bytes, { platform: "win32", arch: "arm64" })) throw Error("Expected ARM64 PE")
+            console.log("Verified ARM64", process.argv[1])
+          ' "$exe"
+
+      - name: Upload Windows ARM64 installer
+        if: ${{ !cancelled() && steps.package.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: DeepSeek-Harness-Windows-arm64
+          path: ${{ env.OUTPUT_DIR }}/*-arm64-unsigned.exe
+          compression-level: 0
+          if-no-files-found: error
